@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.0.6 ]
+
+**⬩ whats new**
+
+- parallel processing, progress bars, and indexeddb migration v1.18.0
+
+---
+
 ## [ v0.0.5 ]
 
 **⬩ bug fixes**
