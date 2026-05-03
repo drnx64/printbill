@@ -2,6 +2,19 @@
 
 ---
 
+## [ v0.0.7 ]
+
+**⬩ whats new**
+
+- move progress bars from file upload to order placement
+- remove progress bar from file upload in js/core/files.js
+- relocate progress bar html to processing-overlay in index.html
+- implement progress tracking in placeorder function in js/core/invoice.js
+- update ui helpers in js/components/ui.js to handle spinner visibility
+- bump version to 1.0.1
+
+---
+
 ## [ v0.0.6b ]
 
 ---
