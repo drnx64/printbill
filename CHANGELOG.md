@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.0.4 ]
+
+**⬩ whats new**
+
+- add micro-interactions, transitions, and processing feedback v1.17.0
+
+---
+
 ## [ v0.0.3b ]
 
 ---
