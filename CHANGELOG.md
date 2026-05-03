@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.0.5 ]
+
+**⬩ bug fixes**
+
+- round up totals regardless of decimal value v1.17.1
+
+---
+
 ## [ v0.0.4 ]
 
 **⬩ whats new**
