@@ -2,7 +2,34 @@
  * Settings & Persistence
  */
 
+const SETTINGS_PERSIST_DEBOUNCE_MS = 250;
+let settingsPersistTimer = null;
+
+function scheduleSettingsPersist() {
+  if (settingsPersistTimer !== null) clearTimeout(settingsPersistTimer);
+  settingsPersistTimer = setTimeout(() => {
+    settingsPersistTimer = null;
+    persistSettingsToStorage();
+  }, SETTINGS_PERSIST_DEBOUNCE_MS);
+}
+
+function flushScheduledSettingsPersist() {
+  if (settingsPersistTimer === null) return;
+  clearTimeout(settingsPersistTimer);
+  settingsPersistTimer = null;
+  persistSettingsToStorage();
+}
+
+window.addEventListener("pagehide", flushScheduledSettingsPersist);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") flushScheduledSettingsPersist();
+});
+
 async function persistSettingsToStorage() {
+  if (settingsPersistTimer !== null) {
+    clearTimeout(settingsPersistTimer);
+    settingsPersistTimer = null;
+  }
   await Promise.all([
     writeDb(STORAGE_KEYS.settings, {
       taxRate: state.settings.taxRate,

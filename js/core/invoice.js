@@ -14,11 +14,12 @@ function updateInvoicePreview() {
   const qrContainer = el("inv-qr-container");
   if (qrImg && qrContainer) {
     if (state.qrCode) {
-      qrImg.src = state.qrCode;
-      qrImg.style.width = `${INVOICE_QR_SIZE_PX}px`;
-      qrImg.style.height = `${INVOICE_QR_SIZE_PX}px`;
-      qrContainer.style.display = "flex";
-    } else {
+      if (qrImg.getAttribute("src") !== state.qrCode) qrImg.src = state.qrCode;
+      const qrSize = `${INVOICE_QR_SIZE_PX}px`;
+      if (qrImg.style.width !== qrSize) qrImg.style.width = qrSize;
+      if (qrImg.style.height !== qrSize) qrImg.style.height = qrSize;
+      if (qrContainer.style.display !== "flex") qrContainer.style.display = "flex";
+    } else if (qrContainer.style.display !== "none") {
       qrContainer.style.display = "none";
     }
   }
@@ -32,9 +33,12 @@ function updateInvoicePreview() {
   const itemHeightBuffer =
     itemCount > 0 ? 400 + itemCount * 40 : minPortraitHeight;
 
-  preview.style.minHeight = `${Math.max(minPortraitHeight, itemHeightBuffer)}px`;
+  const nextMinHeight = `${Math.max(minPortraitHeight, itemHeightBuffer)}px`;
+  if (preview.style.minHeight !== nextMinHeight) {
+    preview.style.minHeight = nextMinHeight;
+  }
 
-  persistSettingsToStorage();
+  scheduleSettingsPersist();
 }
 
 function applyUnitPriceVisibility() {
@@ -49,31 +53,52 @@ function updateInvoiceHeader() {
   el("inv-date").textContent = `DATE: ${state.invoiceDate}`;
 }
 
+const INVOICE_MODE_INFO = {
+  bw: { label: "B&W", color: "var(--text-3)" },
+  bw_image: { label: "B&W+Img", color: "var(--text-2)" },
+  color_small: { label: "Small Color", color: "var(--blue)" },
+  color_partial: { label: "Partial Color", color: "var(--amber)" },
+  color_full: { label: "Full Color", color: "var(--accent)" },
+  color: { label: "Color", color: "var(--blue)" }, // fallback
+};
+
 function updateInvoiceLineItems() {
   const tbody = el("inv-items-body");
+  if (!tbody) return;
 
   if (state.fileItems.length === 0) {
-    tbody.innerHTML =
-      '<tr><td colspan="7" style="text-align:center;padding:48px;color:#a09a94;font-size:12px">Upload files to see line items</td></tr>';
+    if (tbody.dataset.renderSignature !== "empty") {
+      tbody.innerHTML =
+        '<tr><td colspan="7" style="text-align:center;padding:48px;color:#a09a94;font-size:12px">Upload files to see line items</td></tr>';
+      tbody.dataset.renderSignature = "empty";
+    }
     return;
   }
 
-  tbody.innerHTML = "";
+  // Skip the full table rebuild when nothing shown on the invoice changed.
+  const signature = state.fileItems
+    .map((item) =>
+      [
+        item.fileName,
+        item.paperSize,
+        item.colorMode,
+        item.pages,
+        item.copies,
+        item.unitPrice,
+        item.isManual ? 1 : 0,
+      ].join("\u0001"),
+    )
+    .join("\u0002");
+  if (tbody.dataset.renderSignature === signature) return;
+  tbody.dataset.renderSignature = signature;
 
+  const fragment = document.createDocumentFragment();
   for (const item of state.fileItems) {
     const total = computeItemTotal(item);
     const tr = document.createElement("tr");
 
     const sizeLabel = PAPER_SIZE_LABELS[item.paperSize] || "Short";
-    const modeMap = {
-      bw: { label: "B&W", color: "var(--text-3)" },
-      bw_image: { label: "B&W+Img", color: "var(--text-2)" },
-      color_small: { label: "Small Color", color: "var(--blue)" },
-      color_partial: { label: "Partial Color", color: "var(--amber)" },
-      color_full: { label: "Full Color", color: "var(--accent)" },
-      color: { label: "Color", color: "var(--blue)" }, // fallback
-    };
-    const modeInfo = modeMap[item.colorMode] || modeMap.bw;
+    const modeInfo = INVOICE_MODE_INFO[item.colorMode] || INVOICE_MODE_INFO.bw;
 
     tr.innerHTML = `
       <td class="inv-item-name">${truncateText(item.fileName, 32)}${item.isManual ? ' <span style="font-size:9px;color:#a09a94">[manual]</span>' : ""}</td>
@@ -84,8 +109,9 @@ function updateInvoiceLineItems() {
       <td class="inv-price inv-unit-col">${formatPeso(item.unitPrice)}</td>
       <td class="inv-total">${formatPeso(total)}</td>
     `;
-    tbody.appendChild(tr);
+    fragment.appendChild(tr);
   }
+  tbody.replaceChildren(fragment);
 }
 
 function updateInvoiceTotals() {

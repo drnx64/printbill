@@ -776,20 +776,34 @@ function autofitTotalColumn(force = false) {
   const table = document.querySelector(".file-table");
   if (!table) return;
 
-  const probe = document.createElement("span");
+  // Measure every total in one batch: one layout pass instead of one per cell.
+  const cells = table.querySelectorAll(".total-cell");
+  const probe = document.createElement("div");
   probe.style.cssText =
-    "position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;" +
-    "font-family:var(--font-mono-alt);font-size:13px;font-weight:600;";
+    "position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;";
+  const spanStyle =
+    "display:block;white-space:nowrap;font-family:var(--font-mono-alt);font-size:13px;font-weight:600;";
+  const probes = [];
+  for (const cell of cells) {
+    const span = document.createElement("span");
+    span.style.cssText = spanStyle;
+    span.textContent = cell.textContent;
+    probe.appendChild(span);
+    probes.push(span);
+  }
   document.body.appendChild(probe);
 
   let max = 0;
-  for (const cell of table.querySelectorAll(".total-cell")) {
-    probe.textContent = cell.textContent;
-    if (probe.offsetWidth > max) max = probe.offsetWidth;
+  for (const span of probes) {
+    const width = span.getBoundingClientRect().width;
+    if (width > max) max = width;
   }
   document.body.removeChild(probe);
 
-  table.style.setProperty("--total-col-w", `${Math.max(56, Math.ceil(max) + 18)}px`);
+  const nextWidth = `${Math.max(56, Math.ceil(max) + 18)}px`;
+  if (table.style.getPropertyValue("--total-col-w") !== nextWidth) {
+    table.style.setProperty("--total-col-w", nextWidth);
+  }
 
   if (!window._totalColFontHooked && document.fonts) {
     window._totalColFontHooked = true;

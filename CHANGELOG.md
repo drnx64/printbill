@@ -2,6 +2,25 @@
 
 ---
 
+## [ v0.0.9g ]
+
+**⬩ perf**
+
+- debounce settings/indexeddb persistence to one write per update burst instead of 13 writes per preview
+- rebuild invoice line items only when item data changes and mount rows with a document fragment
+- measure total column widths in one layout pass instead of per cell
+
+**⬩ why**
+
+- editing pages/copies or pricing triggered repeated full invoice rerenders and storage write storms, causing jank on large orders
+
+**⬩ test**
+
+- node --check on modified js files
+- open invoice, edit pages/copies and pricing, confirm preview and totals still update and draft restores after reload
+
+---
+
 ## [ v0.0.8d ]
 
 **⬩ why**
