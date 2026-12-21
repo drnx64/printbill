@@ -659,6 +659,23 @@
       </button>
     </div>
 
+    <!-- Backup & Transfer -->
+    <div>
+      <div class="drawer-section-title">Backup &amp; Transfer</div>
+      <div style="font-size:11px;color:var(--text-2);margin-bottom:10px">Move settings &amp; pricing to another browser</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button class="btn-secondary" id="btn-export-settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export settings (JSON)
+        </button>
+        <button class="btn-secondary" id="btn-import-settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Import settings (JSON)
+        </button>
+      </div>
+      <input type="file" id="settings-import-input" accept=".json,application/json" style="display:none" />
+    </div>
+
     <!-- Danger Zone -->
     <div>
       <div class="drawer-section-title">Danger Zone</div>

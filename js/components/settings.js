@@ -151,6 +151,127 @@ function mergePricing(base, saved) {
   return merged;
 }
 
+/**
+ * Backup & Transfer — export/import settings + pricing as JSON
+ * so a user moving to another browser can restore everything friction-free.
+ */
+const SETTINGS_BACKUP_APP = "printbill";
+const SETTINGS_BACKUP_TYPE = "settings-backup";
+
+function buildSettingsBackup() {
+  return {
+    app: SETTINGS_BACKUP_APP,
+    type: SETTINGS_BACKUP_TYPE,
+    pricingVersion: PRICING_VERSION,
+    exportedAt: new Date().toISOString(),
+    settings: {
+      taxRate: state.settings.taxRate,
+      isTaxEnabled: state.settings.isTaxEnabled,
+      isVatVisibleOnInvoice: state.settings.isVatVisibleOnInvoice,
+      shouldRoundUp: state.settings.shouldRoundUp,
+      defaultCopies: state.settings.defaultCopies,
+      isKMode: state.settings.isKMode,
+      isExpressMode: state.settings.isExpressMode,
+      showUnitPrice: state.settings.showUnitPrice,
+      showModeOnInvoice: state.settings.showModeOnInvoice,
+      discordWebhookUrl: state.settings.discordWebhookUrl,
+      discountTiers: state.discountTiers,
+      preferDefaults: state.settings.preferDefaults,
+      defaultPaperSize: state.settings.defaultPaperSize,
+      defaultColorMode: state.settings.defaultColorMode,
+    },
+    shopInfo: state.shopInfo,
+    pricingStandard: state.pricingStandard,
+    pricingKMode: state.pricingKMode,
+  };
+}
+
+function exportSettingsJson() {
+  const json = JSON.stringify(buildSettingsBackup(), null, 2);
+  const blob = new Blob([json], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `printbill-settings-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Settings exported — import this file on your other browser", "success");
+}
+
+function isSettingsBackup(data) {
+  return !!data && typeof data === "object" &&
+    data.app === SETTINGS_BACKUP_APP && data.type === SETTINGS_BACKUP_TYPE;
+}
+
+function applySettingsBackup(data) {
+  if (data.shopInfo && typeof data.shopInfo === "object") {
+    Object.assign(state.shopInfo, data.shopInfo);
+  }
+
+  const s = data.settings;
+  if (s && typeof s === "object") {
+    state.settings.taxRate = s.taxRate ?? TAX_RATE_DEFAULT;
+    state.settings.isTaxEnabled = s.isTaxEnabled ?? true;
+    state.settings.isVatVisibleOnInvoice = s.isVatVisibleOnInvoice ?? true;
+    state.settings.shouldRoundUp = s.shouldRoundUp ?? false;
+    state.settings.defaultCopies = s.defaultCopies ?? DEFAULT_COPIES;
+    state.settings.isKMode = s.isKMode ?? false;
+    state.settings.isExpressMode = s.isExpressMode ?? false;
+    state.settings.showUnitPrice = s.showUnitPrice ?? true;
+    state.settings.showModeOnInvoice = s.showModeOnInvoice ?? true;
+    state.settings.discordWebhookUrl = s.discordWebhookUrl ?? "";
+    state.settings.preferDefaults = s.preferDefaults ?? false;
+    state.settings.defaultPaperSize = s.defaultPaperSize ?? "short";
+    state.settings.defaultColorMode = s.defaultColorMode ?? "bw";
+    if (Array.isArray(s.discountTiers)) {
+      state.discountTiers = s.discountTiers
+        .filter((t) => t && !isNaN(parseFloat(t.minPages)) && !isNaN(parseFloat(t.discountPct)))
+        .map((t) => ({ minPages: parseFloat(t.minPages), discountPct: parseFloat(t.discountPct) }));
+    }
+  }
+
+  if (data.pricingStandard) state.pricingStandard = mergePricing(state.pricingStandard, data.pricingStandard);
+  if (data.pricingKMode) state.pricingKMode = mergePricing(state.pricingKMode, data.pricingKMode);
+
+  state.pricing = JSON.parse(JSON.stringify(
+    state.settings.isKMode ? state.pricingKMode : state.pricingStandard
+  ));
+}
+
+async function importSettingsFromFile(file) {
+  if (!file) return;
+
+  let data;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    showToast("Could not read that file — not valid JSON", "error");
+    return;
+  }
+
+  if (!isSettingsBackup(data)) {
+    showToast("Not a PrintBill settings file", "error");
+    return;
+  }
+
+  applySettingsBackup(data);
+  await persistSettingsToStorage();
+
+  // Reflect the imported values in the drawer and live invoice
+  loadSettingsIntoDrawer();
+  applyLoadedSettingsToUI();
+  for (const item of state.fileItems) {
+    if (!item.isCustomPrice) {
+      item.unitPrice = getPriceForItem(item.colorMode, item.paperSize);
+    }
+  }
+  refreshAllRows();
+  updateTotals();
+  updateInvoicePreview();
+
+  showToast("Settings imported successfully", "success");
+}
+
 function handleQrUpload(file) {
   if (!file) return;
   const reader = new FileReader();

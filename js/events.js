@@ -496,6 +496,14 @@ function bindSettingsEvents() {
   
   el("btn-reset-settings")?.addEventListener("click", resetSettingsToDefaults);
   el("btn-reset-col-widths")?.addEventListener("click", resetAllColumnWidths);
+  el("btn-export-settings")?.addEventListener("click", exportSettingsJson);
+  el("btn-import-settings")?.addEventListener("click", () => el("settings-import-input")?.click());
+  el("settings-import-input")?.addEventListener("change", (e) => {
+    if (e.target.files && e.target.files[0]) {
+      importSettingsFromFile(e.target.files[0]);
+    }
+    e.target.value = "";
+  });
   el("btn-choose-save-folder")?.addEventListener("click", chooseSaveFolder);
   el("btn-clear-save-folder")?.addEventListener("click", clearSaveFolder);
   el("btn-add-template")?.addEventListener("click", saveCurrentAsTemplate);

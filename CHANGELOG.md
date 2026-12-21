@@ -2,6 +2,18 @@
 
 ---
 
+## [ v0.0.8d ]
+
+**⬩ why**
+
+- users moving to another browser had to re-enter shop info, pricing matrices, discount tiers and toggles by hand.
+
+**⬩ test**
+
+- open the settings drawer, click export settings (json), then import settings (json) with that file - drawer fields, pricing matrix and invoice totals update; feeding a non-printbill json is rejected with an error toast.
+
+---
+
 ## [ v0.0.8c ]
 
 ---
